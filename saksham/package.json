@@ -1,6 +1,6 @@
 {
   "name": "saksham",
-  "version": "0.5.0",
+  "version": "0.5.1",
   "private": true,
   "type": "module",
   "description": "Semester SGPI and CGPA calculator for Third Year Computer Engineering (University of Mumbai).",
