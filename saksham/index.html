@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description"
+        content="Saksham — Semester V SGPI and Cumulative CGPA Calculator for Third Year Computer Engineering (University of Mumbai)." />
+    <meta name="theme-color" content="#1e3a8a" />
+    <title>Saksham | TE Computer Engineering SGPI Calculator</title>
+    <link rel="stylesheet" href="./styles/sks-main.css" />
+</head>
+
+<body>
+    <header class="sks-topbar">
+        <div class="sks-container sks-topbar-inner">
+            <div class="sks-brand">
+                <span class="sks-brand-mark" aria-hidden="true">S</span>
+                <div>
+                    <h1 class="sks-brand-title">Saksham</h1>
+                    <p class="sks-brand-sub" id="sks-program-subtitle">University of Mumbai • TE Computer Engineering •
+                        Sem V</p>
+                </div>
+            </div>
+            <div class="sks-student-pill" id="sks-student-pill" hidden>
+                <span class="sks-pill-label">Student:</span>
+                <strong id="sks-active-student-name"></strong>
+                <button type="button" class="sks-link-btn" id="sks-change-name-btn">Change</button>
+            </div>
+        </div>
+    </header>
+
+    <main class="sks-container sks-main">
+        <div class="sks-alert sks-alert-error" id="sks-global-error" role="alert" hidden></div>
+
+        <!-- VIEW 1: Student Name Gate -->
+        <section class="sks-card sks-entry-card" id="sks-view-entry" aria-labelledby="sks-entry-heading">
+            <div class="sks-badge">Academic Year 2026–2027 • 24 Credits • 825 Marks</div>
+            <h2 id="sks-entry-heading" class="sks-heading-lg">Calculate Your Semester V Pointer</h2>
+            <p class="sks-muted">
+                Enter your name to begin. Your scorecard is generated using the official University of Mumbai grading
+                scheme and credit weights.
+            </p>
+
+            <form id="sks-name-form" class="sks-stack" novalidate>
+                <div class="sks-field">
+                    <label for="sks-student-name-input" class="sks-label">Full Name</label>
+                    <input type="text" id="sks-student-name-input" name="studentName" class="sks-input"
+                        placeholder="Enter your name" autocomplete="name" minlength="2" maxlength="60" required />
+                    <p class="sks-field-error" id="sks-name-error" hidden></p>
+                </div>
+                <button type="submit" class="sks-btn sks-btn-primary sks-btn-full">
+                    Start Entering Marks
+                </button>
+            </form>
+        </section>
+
+        <!-- VIEW 2: Marks Entry Workspace -->
+        <section id="sks-view-calculator" hidden aria-labelledby="sks-calc-heading">
+            <div class="sks-card sks-toolbar-card">
+                <div>
+                    <h2 id="sks-calc-heading" class="sks-heading-md">Semester V Subject Marks</h2>
+                    <p class="sks-muted-sm">Enter marks per exam component or switch to direct subject totals.</p>
+                </div>
+
+                <div class="sks-toolbar-actions">
+                    <div class="sks-segmented" role="group" aria-label="Marks entry mode">
+                        <button type="button" class="sks-seg-btn is-active" id="sks-mode-components"
+                            data-mode="components">
+                            Component-Wise
+                        </button>
+                        <button type="button" class="sks-seg-btn" id="sks-mode-total" data-mode="total">
+                            Direct Totals
+                        </button>
+                    </div>
+                    <button type="button" class="sks-btn sks-btn-ghost" id="sks-clear-marks-btn">
+                        Clear All
+                    </button>
+                </div>
+            </div>
+
+            <form id="sks-marks-form" novalidate>
+                <div id="sks-courses-container" class="sks-course-grid"></div>
+
+                <div class="sks-card sks-submit-bar">
+                    <div class="sks-live-tally">
+                        <span>Entered Marks Tally:</span>
+                        <strong id="sks-live-marks-total">0 / 825</strong>
+                    </div>
+                    <button type="submit" class="sks-btn sks-btn-primary" id="sks-calculate-btn">
+                        Calculate SGPI
+                    </button>
+                </div>
+            </form>
+        </section>
+
+        <!-- VIEW 3: Verified SGPI Scorecard -->
+        <section id="sks-view-result" hidden aria-labelledby="sks-result-heading">
+            <div class="sks-card sks-scorecard">
+                <div class="sks-scorecard-header">
+                    <div>
+                        <span class="sks-badge" id="sks-verification-badge">Verified Calculation</span>
+                        <h2 id="sks-result-heading" class="sks-heading-lg" style="margin-top: 0.5rem;">
+                            <span id="sks-res-student-name"></span>
+                        </h2>
+                        <p class="sks-muted-sm" id="sks-res-program-meta"></p>
+                    </div>
+                    <div class="sks-sgpi-box">
+                        <span class="sks-sgpi-caption">Semester SGPI</span>
+                        <strong class="sks-sgpi-value" id="sks-res-sgpi">0.00</strong>
+                        <span class="sks-sgpi-scale">out of 10.00</span>
+                    </div>
+                </div>
+
+                <div class="sks-kpi-grid">
+                    <div class="sks-kpi">
+                        <span class="sks-kpi-label">Total Marks</span>
+                        <strong class="sks-kpi-value" id="sks-res-marks">0 / 825</strong>
+                    </div>
+                    <div class="sks-kpi">
+                        <span class="sks-kpi-label">Percentage</span>
+                        <strong class="sks-kpi-value" id="sks-res-percentage">0.00%</strong>
+                    </div>
+                    <div class="sks-kpi">
+                        <span class="sks-kpi-label">Credit Points</span>
+                        <strong class="sks-kpi-value" id="sks-res-credit-points">0 / 240</strong>
+                    </div>
+                    <div class="sks-kpi">
+                        <span class="sks-kpi-label">Overall Grade & Status</span>
+                        <strong class="sks-kpi-value" id="sks-res-status">—</strong>
+                    </div>
+                </div>
+
+                <div class="sks-table-wrap">
+                    <table class="sks-table">
+                        <thead>
+                            <tr>
+                                <th>Code</th>
+                                <th>Course Title</th>
+                                <th class="sks-num">Marks</th>
+                                <th class="sks-num">%</th>
+                                <th class="sks-center">Grade</th>
+                                <th class="sks-num">GP (G)</th>
+                                <th class="sks-num">Credits (C)</th>
+                                <th class="sks-num">C × G</th>
+                            </tr>
+                        </thead>
+                        <tbody id="sks-res-table-body"></tbody>
+                        <tfoot>
+                            <tr>
+                                <td colspan="2"><strong>Total</strong></td>
+                                <td class="sks-num"><strong id="sks-foot-marks"></strong></td>
+                                <td class="sks-num"><strong id="sks-foot-pct"></strong></td>
+                                <td></td>
+                                <td></td>
+                                <td class="sks-num"><strong id="sks-foot-credits">24</strong></td>
+                                <td class="sks-num"><strong id="sks-foot-points"></strong></td>
+                            </tr>
+                        </tfoot>
+                    </table>
+                </div>
+
+                <div class="sks-scorecard-actions no-print">
+                    <button type="button" class="sks-btn sks-btn-secondary" id="sks-edit-marks-btn">
+                        Edit Marks
+                    </button>
+                    <button type="button" class="sks-btn sks-btn-primary" id="sks-print-btn">
+                        Print / Save PDF
+                    </button>
+                </div>
+            </div>
+
+            <!-- Optional Cumulative CGPA Drawer -->
+            <details class="sks-card sks-cgpa-drawer no-print">
+                <summary class="sks-drawer-summary">
+                    <span>Calculate Cumulative CGPA (Include Semesters I – IV)</span>
+                    <span class="sks-muted-sm">Optional</span>
+                </summary>
+                <div class="sks-drawer-body">
+                    <p class="sks-muted-sm">
+                        Enter the SGPI and total credits of any completed previous semesters to combine them with your
+                        Semester V SGPI (<strong id="sks-cgpa-sem5-preview">0.00</strong> across 24 credits).
+                    </p>
+                    <div id="sks-prev-sem-list" class="sks-prev-sem-grid"></div>
+                    <div class="sks-cgpa-footer">
+                        <button type="button" class="sks-btn sks-btn-primary" id="sks-calc-cgpa-btn">
+                            Compute Cumulative CGPA
+                        </button>
+                        <div class="sks-cgpa-result" id="sks-cgpa-output" hidden>
+                            Cumulative CGPA: <strong id="sks-cgpa-value">0.00</strong>
+                            (<span id="sks-cgpa-grade"></span> • <span id="sks-cgpa-credits"></span> Credits)
+                        </div>
+                    </div>
+                </div>
+            </details>
+
+            <!-- Placeholder mount for Phase 4 optional Suggestion & Email Opt-In card -->
+            <div id="sks-feedback-slot" class="no-print"></div>
+        </section>
+    </main>
+
+    <footer class="sks-footer no-print">
+        <div class="sks-container sks-footer-inner">
+            <span>Saksham • University of Mumbai TE Computer Engineering (Sem V)</span>
+            <span>Formula: SGPI = &Sigma;(C<sub>i</sub> &times; G<sub>i</sub>) / &Sigma;C<sub>i</sub></span>
+        </div>
+    </footer>
+
+    <script type="module" src="./src/client/sks-app.js"></script>
+</body>
+
+</html>
