@@ -36,8 +36,7 @@ export const SKS_COURSES = Object.freeze([
     maxMarks: 100,
     customTitleAllowed: false,
     components: Object.freeze([
-      Object.freeze({ key: "iat1", label: "IAT-I", maxMarks: 20 }),
-      Object.freeze({ key: "iat2", label: "IAT-II", maxMarks: 20 }),
+      Object.freeze({ key: "ia", label: "IA", maxMarks: 40 }),
       Object.freeze({ key: "endSem", label: "End Sem Exam", maxMarks: 60 })
     ])
   }),
@@ -49,8 +48,7 @@ export const SKS_COURSES = Object.freeze([
     maxMarks: 100,
     customTitleAllowed: false,
     components: Object.freeze([
-      Object.freeze({ key: "iat1", label: "IAT-I", maxMarks: 20 }),
-      Object.freeze({ key: "iat2", label: "IAT-II", maxMarks: 20 }),
+      Object.freeze({ key: "ia", label: "IA", maxMarks: 40 }),
       Object.freeze({ key: "endSem", label: "End Sem Exam", maxMarks: 60 })
     ])
   }),
@@ -62,8 +60,7 @@ export const SKS_COURSES = Object.freeze([
     maxMarks: 100,
     customTitleAllowed: false,
     components: Object.freeze([
-      Object.freeze({ key: "iat1", label: "IAT-I", maxMarks: 20 }),
-      Object.freeze({ key: "iat2", label: "IAT-II", maxMarks: 20 }),
+      Object.freeze({ key: "ia", label: "IA", maxMarks: 40 }),
       Object.freeze({ key: "endSem", label: "End Sem Exam", maxMarks: 60 })
     ])
   }),
@@ -75,8 +72,7 @@ export const SKS_COURSES = Object.freeze([
     maxMarks: 100,
     customTitleAllowed: true,
     components: Object.freeze([
-      Object.freeze({ key: "iat1", label: "IAT-I", maxMarks: 20 }),
-      Object.freeze({ key: "iat2", label: "IAT-II", maxMarks: 20 }),
+      Object.freeze({ key: "ia", label: "IA", maxMarks: 40 }),
       Object.freeze({ key: "endSem", label: "End Sem Exam", maxMarks: 60 })
     ])
   }),
@@ -88,8 +84,7 @@ export const SKS_COURSES = Object.freeze([
     maxMarks: 100,
     customTitleAllowed: true,
     components: Object.freeze([
-      Object.freeze({ key: "iat1", label: "IAT-I", maxMarks: 20 }),
-      Object.freeze({ key: "iat2", label: "IAT-II", maxMarks: 20 }),
+      Object.freeze({ key: "ia", label: "IA", maxMarks: 40 }),
       Object.freeze({ key: "endSem", label: "End Sem Exam", maxMarks: 60 })
     ])
   }),
