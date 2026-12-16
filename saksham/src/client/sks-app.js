@@ -6,13 +6,7 @@ import { requestSemesterCalculation } from "./sks-api-client.js";
 import { renderFeedbackCard } from "./sks-feedback.js";
 
 const STORAGE_NAME_KEY = "sks_student_name";
-
-const state = {
-  studentName: "",
-  entryMode: "components",
-  drafts: {},
-  latestResult: null
-};
+const STORAGE_DRAFTS_KEY = "sks_marks_drafts_v1";
 
 function createEmptyDrafts() {
   const drafts = {};
@@ -31,7 +25,57 @@ function createEmptyDrafts() {
   return drafts;
 }
 
-state.drafts = createEmptyDrafts();
+function loadSavedDrafts() {
+  const base = createEmptyDrafts();
+  try {
+    const raw = sessionStorage.getItem(STORAGE_DRAFTS_KEY);
+    if (!raw) {
+      return base;
+    }
+    const parsed = JSON.parse(raw);
+    if (!parsed || typeof parsed !== "object") {
+      return base;
+    }
+    for (const course of SKS_COURSES) {
+      const saved = parsed[course.code];
+      if (!saved || typeof saved !== "object") {
+        continue;
+      }
+      if (course.customTitleAllowed && typeof saved.customTitle === "string" && saved.customTitle.trim()) {
+        base[course.code].customTitle = saved.customTitle.slice(0, 80);
+      }
+      base[course.code].absent = saved.absent === true;
+      if (typeof saved.total === "string") {
+        base[course.code].total = saved.total;
+      }
+      if (saved.components && typeof saved.components === "object") {
+        for (const comp of course.components) {
+          if (typeof saved.components[comp.key] === "string") {
+            base[course.code].components[comp.key] = saved.components[comp.key];
+          }
+        }
+      }
+    }
+  } catch {
+    return base;
+  }
+  return base;
+}
+
+function persistDrafts(drafts) {
+  try {
+    sessionStorage.setItem(STORAGE_DRAFTS_KEY, JSON.stringify(drafts));
+  } catch {
+    // Ignore restricted storage contexts
+  }
+}
+
+const state = {
+  studentName: "",
+  entryMode: "components",
+  drafts: loadSavedDrafts(),
+  latestResult: null
+};
 
 const dom = {
   globalError: document.getElementById("sks-global-error"),
@@ -51,6 +95,7 @@ const dom = {
   marksForm: document.getElementById("sks-marks-form"),
   coursesContainer: document.getElementById("sks-courses-container"),
   liveMarksTotal: document.getElementById("sks-live-marks-total"),
+  subjectProgress: document.getElementById("sks-subject-progress"),
   calculateBtn: document.getElementById("sks-calculate-btn"),
 
   viewResult: document.getElementById("sks-view-result"),
@@ -65,8 +110,8 @@ const dom = {
   resTableBody: document.getElementById("sks-res-table-body"),
   footMarks: document.getElementById("sks-foot-marks"),
   footPct: document.getElementById("sks-foot-pct"),
-  footCredits: document.getElementById("sks-foot-credits"),
-  footPoints: document.getElementById("sks-foot-points"),
+  footGrade: document.getElementById("sks-foot-grade"),
+  printTimestamp: document.getElementById("sks-print-timestamp"),
   editMarksBtn: document.getElementById("sks-edit-marks-btn"),
   printBtn: document.getElementById("sks-print-btn"),
 
@@ -111,6 +156,20 @@ function parseNumericInput(rawStr) {
   return Number.isFinite(num) ? num : NaN;
 }
 
+function isCourseComplete(course, draft) {
+  if (draft.absent) {
+    return true;
+  }
+  if (state.entryMode === "total") {
+    const val = parseNumericInput(draft.total);
+    return val !== null && Number.isFinite(val) && val >= 0 && val <= course.maxMarks;
+  }
+  return course.components.every((comp) => {
+    const val = parseNumericInput(draft.components[comp.key]);
+    return val !== null && Number.isFinite(val) && val >= 0 && val <= comp.maxMarks;
+  });
+}
+
 function computeCourseDraftSubtotal(course, draft) {
   if (draft.absent) {
     return 0;
@@ -131,18 +190,32 @@ function computeCourseDraftSubtotal(course, draft) {
 
 function updateLiveTally() {
   let grandTotal = 0;
+  let completedCount = 0;
+
   for (const course of SKS_COURSES) {
     const draft = state.drafts[course.code];
     const subtotal = computeCourseDraftSubtotal(course, draft);
+    const complete = isCourseComplete(course, draft);
     grandTotal += subtotal;
+    if (complete) {
+      completedCount += 1;
+    }
 
     const subtotalEl = document.getElementById(`sks-sub-${course.code}`);
     if (subtotalEl) {
       subtotalEl.textContent = draft.absent ? "Absent (Ab)" : `${subtotal} / ${course.maxMarks}`;
     }
+
+    const cardEl = document.getElementById(`sks-card-${course.code}`);
+    if (cardEl) {
+      cardEl.classList.toggle("is-complete", complete);
+    }
   }
+
   const roundedGrand = Math.round(grandTotal * 100) / 100;
   dom.liveMarksTotal.textContent = `${roundedGrand} / ${SKS_PROGRAM_META.totalMaxMarks}`;
+  dom.subjectProgress.textContent = `${completedCount} / ${SKS_COURSES.length} subjects`;
+  persistDrafts(state.drafts);
 }
 
 function renderCourseCards() {
@@ -153,6 +226,7 @@ function renderCourseCards() {
 
     const card = document.createElement("article");
     card.className = "sks-course-card";
+    card.id = `sks-card-${course.code}`;
 
     const headerWrap = document.createElement("div");
     const topMeta = document.createElement("div");
@@ -178,6 +252,7 @@ function renderCourseCards() {
       titleInput.setAttribute("aria-label", `Subject name for ${course.code}`);
       titleInput.addEventListener("input", (e) => {
         draft.customTitle = e.target.value;
+        persistDrafts(state.drafts);
       });
       headerWrap.appendChild(titleInput);
     } else {
@@ -189,6 +264,7 @@ function renderCourseCards() {
 
     const inputsRow = document.createElement("div");
     inputsRow.className = "sks-comp-row";
+    const cardInputs = [];
 
     if (state.entryMode === "components") {
       for (const comp of course.components) {
@@ -219,6 +295,7 @@ function renderCourseCards() {
           updateLiveTally();
         });
 
+        cardInputs.push(input);
         cell.append(label, input);
         inputsRow.appendChild(cell);
       }
@@ -250,6 +327,7 @@ function renderCourseCards() {
         updateLiveTally();
       });
 
+      cardInputs.push(input);
       cell.append(label, input);
       inputsRow.appendChild(cell);
     }
@@ -264,7 +342,12 @@ function renderCourseCards() {
     absentCheckbox.checked = draft.absent;
     absentCheckbox.addEventListener("change", (e) => {
       draft.absent = e.target.checked;
-      renderCourseCards();
+      for (const inp of cardInputs) {
+        inp.disabled = draft.absent;
+        if (draft.absent) {
+          inp.classList.remove("is-invalid");
+        }
+      }
       updateLiveTally();
     });
     const absentText = document.createElement("span");
@@ -299,10 +382,15 @@ function buildApiPayloadFromDrafts() {
       const components = {};
       for (const comp of course.components) {
         const parsed = parseNumericInput(draft.components[comp.key]);
+        const inputEl = document.getElementById(`sks-in-${course.code}-${comp.key}`);
         if (parsed === null) {
+          inputEl?.classList.add("is-invalid");
+          inputEl?.focus();
           throw new Error(`Please enter ${comp.label} marks for ${draft.customTitle || course.title} (${course.code}).`);
         }
         if (!Number.isFinite(parsed) || parsed < 0 || parsed > comp.maxMarks) {
+          inputEl?.classList.add("is-invalid");
+          inputEl?.focus();
           throw new Error(`${comp.label} for ${draft.customTitle || course.title} must be between 0 and ${comp.maxMarks}.`);
         }
         components[comp.key] = parsed;
@@ -310,10 +398,15 @@ function buildApiPayloadFromDrafts() {
       entries[course.code] = { customTitle, components };
     } else {
       const parsedTotal = parseNumericInput(draft.total);
+      const inputEl = document.getElementById(`sks-in-${course.code}-total`);
       if (parsedTotal === null) {
+        inputEl?.classList.add("is-invalid");
+        inputEl?.focus();
         throw new Error(`Please enter total marks for ${draft.customTitle || course.title} (${course.code}).`);
       }
       if (!Number.isFinite(parsedTotal) || parsedTotal < 0 || parsedTotal > course.maxMarks) {
+        inputEl?.classList.add("is-invalid");
+        inputEl?.focus();
         throw new Error(`Total marks for ${draft.customTitle || course.title} must be between 0 and ${course.maxMarks}.`);
       }
       entries[course.code] = { customTitle, total: parsedTotal };
@@ -329,9 +422,10 @@ function buildApiPayloadFromDrafts() {
 function renderScorecard(result) {
   state.latestResult = result;
   const { summary, subjects, program, verification } = result;
+  const issuedDate = verification?.issuedAt ? new Date(verification.issuedAt) : new Date();
 
   dom.resStudentName.textContent = result.studentName;
-  dom.resProgramMeta.textContent = `${program.university} • ${program.program} • ${program.semester} (${program.effectiveFrom})`;
+  dom.resProgramMeta.textContent = `${program.university} • ${program.program} • ${program.semester}`;
   dom.resSgpi.textContent = summary.sgpi.toFixed(2);
   dom.resMarks.textContent = `${summary.totalObtained} / ${summary.totalMaxMarks}`;
   dom.resPercentage.textContent = `${summary.overallPercentage.toFixed(2)}%`;
@@ -342,8 +436,12 @@ function renderScorecard(result) {
 
   dom.verificationBadge.textContent =
     verification?.source === "server-verified"
-      ? `Server Verified • ${new Date(verification.issuedAt).toLocaleDateString("en-IN")}`
+      ? `Verified • ${issuedDate.toLocaleDateString("en-IN")}`
       : "Verified Calculation";
+
+  if (dom.printTimestamp) {
+    dom.printTimestamp.textContent = `Issued: ${issuedDate.toLocaleString("en-IN")}`;
+  }
 
   dom.resTableBody.replaceChildren();
 
@@ -371,32 +469,21 @@ function renderScorecard(result) {
     gradeChip.textContent = sub.grade;
     tdGrade.appendChild(gradeChip);
 
-    const tdGp = document.createElement("td");
-    tdGp.className = "sks-num";
-    tdGp.textContent = String(sub.gradePoint);
-
-    const tdCredits = document.createElement("td");
-    tdCredits.className = "sks-num";
-    tdCredits.textContent = String(sub.credits);
-
-    const tdPoints = document.createElement("td");
-    tdPoints.className = "sks-num";
-    tdPoints.textContent = String(sub.creditPoints);
-
-    tr.append(tdCode, tdTitle, tdMarks, tdPct, tdGrade, tdGp, tdCredits, tdPoints);
+    tr.append(tdCode, tdTitle, tdMarks, tdPct, tdGrade);
     dom.resTableBody.appendChild(tr);
   }
 
   dom.footMarks.textContent = `${summary.totalObtained} / ${summary.totalMaxMarks}`;
   dom.footPct.textContent = `${summary.overallPercentage.toFixed(2)}%`;
-  dom.footCredits.textContent = String(summary.totalCredits);
-  dom.footPoints.textContent = String(summary.totalCreditPoints);
+  dom.footGrade.textContent = summary.overallGrade;
 
   dom.cgpaSem5Preview.textContent = summary.sgpi.toFixed(2);
   dom.cgpaOutput.hidden = true;
+
   renderFeedbackCard(document.getElementById("sks-feedback-slot"), {
+    submissionId: verification?.submissionId || "",
     studentName: result.studentName,
-    sgpi: result.summary.sgpi
+    sgpi: summary.sgpi
   });
 }
 
@@ -486,6 +573,11 @@ function bindEvents() {
 
   dom.clearMarksBtn.addEventListener("click", () => {
     state.drafts = createEmptyDrafts();
+    try {
+      sessionStorage.removeItem(STORAGE_DRAFTS_KEY);
+    } catch {
+      // Ignore restricted storage contexts
+    }
     renderCourseCards();
     showGlobalError("");
   });
