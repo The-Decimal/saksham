@@ -7,6 +7,7 @@ const ANGLE_BRACKETS_REGEX = /[<>]/g;
 const FORMULA_PREFIX_REGEX = /^[=+\-@\t\r]/;
 const NAME_PATTERN = /^[a-zA-Z0-9 .,'()_-]+$/;
 const EMAIL_PATTERN = /^[a-z0-9.!#$%&'*+/=?^_`{|}~-]+@[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)+$/;
+const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
 export function sanitizeText(rawValue, maxLength = 60) {
   if (typeof rawValue !== "string") {
@@ -169,6 +170,11 @@ export function validateFeedbackPayload(payload) {
 
   const studentName = validateStudentName(payload.studentName);
 
+  let submissionId = "";
+  if (typeof payload.submissionId === "string" && UUID_PATTERN.test(payload.submissionId.trim())) {
+    submissionId = payload.submissionId.trim();
+  }
+
   const rawSuggestion = typeof payload.suggestion === "string" ? payload.suggestion : "";
   const suggestion = sanitizeSheetCell(rawSuggestion, 500);
 
@@ -196,6 +202,7 @@ export function validateFeedbackPayload(payload) {
   }
 
   return {
+    submissionId,
     studentName,
     suggestion,
     email,
