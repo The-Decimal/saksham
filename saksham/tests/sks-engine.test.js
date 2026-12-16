@@ -31,10 +31,10 @@ test("resolves University of Mumbai percentage grade boundaries accurately", () 
   assert.deepEqual({ g: resolvePercentageGrade(95, true).grade, p: resolvePercentageGrade(95, true).points }, { g: "Ab", p: 0 });
 });
 
-test("computes full Semester V SGPI using component-wise marks and custom elective titles", () => {
+test("computes full Semester V SGPI using combined IA (/40) and End Sem (/60) marks", () => {
   const entries = buildUniformEntries(0.85);
-  entries["2115111"] = { components: { iat1: 18, iat2: 19, endSem: 55 } }; // 92/100 -> O (10) * 3 = 30
-  entries["211511#"] = { customTitle: "Cloud Computing", components: { iat1: 16, iat2: 17, endSem: 47 } }; // 80/100 -> A+ (9) * 3 = 27
+  entries["2115111"] = { components: { ia: 37, endSem: 55 } }; // 92/100 -> O (10) * 3 = 30
+  entries["211511#"] = { customTitle: "Cloud Computing", components: { ia: 33, endSem: 47 } }; // 80/100 -> A+ (9) * 3 = 27
   entries["211512#"] = { customTitle: "Cloud Computing Lab", components: { tw: 23 } }; // 23/25 = 92% -> O (10) * 1 = 10
 
   const result = calculateSemesterResult({
@@ -54,7 +54,7 @@ test("computes full Semester V SGPI using component-wise marks and custom electi
 
 test("flags backlog when any subject falls below 40% or is marked Absent", () => {
   const entries = buildUniformEntries(0.75);
-  entries["2115112"] = { components: { iat1: 8, iat2: 7, endSem: 20 } }; // 35/100 -> F (0)
+  entries["2115112"] = { components: { ia: 15, endSem: 20 } }; // 35/100 -> F (0)
   entries["2115511"] = { absent: true }; // Ab (0)
 
   const result = calculateSemesterResult({
@@ -76,7 +76,7 @@ test("rejects XSS payloads, missing courses, and out-of-range marks", () => {
   });
 
   const overflowEntries = buildUniformEntries(0.7);
-  overflowEntries["211512#"] = { components: { tw: 26 } };
+  overflowEntries["2115111"] = { components: { ia: 41, endSem: 50 } };
   assert.throws(() => {
     calculateSemesterResult({ studentName: "Siddharth", entries: overflowEntries });
   });
