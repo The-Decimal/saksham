@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.5.1] — iOS Glassmorphism UI Theme
+### Changed
+- `styles/sks-main.css`: Applied iOS-inspired frosted glassmorphism (`backdrop-filter: blur(...) saturate(185%)`, specular inner top highlights, translucent glass buttons, floating segmented switch, and ambient radial backdrop) with full print-mode reset for crisp PDF export.
+
 ## [0.5.0] — UI Refinement, Automatic Calculation Logging & PDF Watermark
 ### Changed
 - `index.html` & `styles/sks-main.css`: Removed the academic year/credits badge from the entry view, removed the formula footer bar, fixed `[hidden]` pill visibility, added a diagonal `GENERATED VIA SAKSHAM` PDF print watermark + timestamp seal, and refined the responsive card layout.
