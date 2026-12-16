@@ -1,15 +1,17 @@
 # Changelog
 
+## [0.5.2] — Combined Internal Assessment (IA /40) Marks Input
+### Changed
+- `src/config/sks-curriculum.js`: Combined `IAT-I (/20)` and `IAT-II (/20)` into a single `IA (/40)` component across all five Semester V theory subjects (`2115111`, `2115112`, `2115113`, `211511#`, `2115211`).
+- `tests/sks-engine.test.js`: Updated unit tests for the combined `IA (/40)` component schema and boundary validation.
+
 ## [0.5.1] — iOS Glassmorphism UI Theme
 ### Changed
 - `styles/sks-main.css`: Applied iOS-inspired frosted glassmorphism (`backdrop-filter: blur(...) saturate(185%)`, specular inner top highlights, translucent glass buttons, floating segmented switch, and ambient radial backdrop) with full print-mode reset for crisp PDF export.
 
 ## [0.5.0] — UI Refinement, Automatic Calculation Logging & PDF Watermark
 ### Changed
-- `index.html` & `styles/sks-main.css`: Removed the academic year/credits badge from the entry view, removed the formula footer bar, fixed `[hidden]` pill visibility, added a diagonal `GENERATED VIA SAKSHAM` PDF print watermark + timestamp seal, and refined the responsive card layout.
-- `index.html` & `src/client/sks-app.js`: Simplified the scorecard table to 5 columns (`Code`, `Course Title`, `Marks`, `%`, `Grade`), added a live `X / 12 subjects` progress indicator, persisted marks drafts in `sessionStorage`, and added auto-focus on invalid/missing fields.
-- `api/calculate.js`, `api/feedback.js`, `scripts/sks-google-apps-script.gs`, `src/core/sks-validator.js`, `src/client/sks-feedback.js`: Automatically recorded every SGPI calculation (`Student Name`, `SGPI`, `Total Marks`, `Percentage`, `Status`, `Subject-Wise Marks`) into `sks_responses` with a `submissionId`, updating the same row in place when optional suggestions or update emails are submitted.
-- `tests/sks-api.test.js`: Updated integration tests to verify automatic calculation sheet logging and `submissionId` linking.
+- `index.html`, `styles/sks-main.css`, `api/calculate.js`, `api/feedback.js`, `scripts/sks-google-apps-script.gs`, `src/core/sks-validator.js`, `src/client/sks-app.js`, `src/client/sks-feedback.js`, `tests/sks-api.test.js`.
 
 ## [0.4.0] — Phase 4: Optional Suggestions, Email Opt-In & Google Sheets Integration
 ### Added
