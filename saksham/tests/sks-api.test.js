@@ -1,9 +1,9 @@
-import feedbackHandler from "../api/feedback.js";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { createServer } from "node:http";
 import calculateHandler from "../api/calculate.js";
 import curriculumHandler from "../api/curriculum.js";
+import feedbackHandler from "../api/feedback.js";
 import { SKS_COURSES } from "../src/config/sks-curriculum.js";
 import { resetRateLimits } from "../src/server/sks-rate-limit.js";
 
@@ -46,13 +46,32 @@ test("GET /api/curriculum returns Semester V schema with security headers", asyn
   }
 });
 
-test("POST /api/calculate verifies marks, computes SGPI, and signs output when secret is set", async () => {
+test("POST /api/calculate verifies marks, logs to Sheets webhook, and returns submissionId", async () => {
   resetRateLimits();
   process.env.SKS_SIGNING_SECRET = "test_secret_key_for_saksham_unit_tests_2026";
+  let loggedRow = null;
+
+  const mockSheetsSrv = await startTestServer(async (req, res) => {
+    const chunks = [];
+    for await (const chunk of req) {
+      chunks.push(chunk);
+    }
+    loggedRow = JSON.parse(Buffer.concat(chunks).toString("utf8"));
+    res.setHeader("Content-Type", "application/json");
+    res.end(JSON.stringify({ ok: true }));
+  });
+
+  process.env.SKS_SHEETS_WEBHOOK_URL = mockSheetsSrv.url.replace("http://", "https://");
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async (url, opts) => {
+    const normalized = String(url).replace("https://127.0.0.1:", "http://127.0.0.1:");
+    return originalFetch(normalized, opts);
+  };
+
   const srv = await startTestServer(calculateHandler);
 
   try {
-    const res = await fetch(`${srv.url}/api/calculate`, {
+    const res = await originalFetch(`${srv.url}/api/calculate`, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
@@ -67,10 +86,16 @@ test("POST /api/calculate verifies marks, computes SGPI, and signs output when s
     assert.equal(body.data.studentName, "Ananya Deshmukh");
     assert.equal(body.data.summary.sgpi, 9);
     assert.equal(body.data.verification.signed, true);
-    assert.equal(typeof body.data.verification.signature, "string");
+    assert.equal(typeof body.data.verification.submissionId, "string");
+    assert.equal(loggedRow.action, "calculate");
+    assert.equal(loggedRow.submissionId, body.data.verification.submissionId);
+    assert.equal(loggedRow.studentName, "Ananya Deshmukh");
   } finally {
+    globalThis.fetch = originalFetch;
     delete process.env.SKS_SIGNING_SECRET;
+    delete process.env.SKS_SHEETS_WEBHOOK_URL;
     await srv.close();
+    await mockSheetsSrv.close();
   }
 });
 
@@ -123,6 +148,7 @@ test("enforces per-IP rate limiting on POST /api/calculate", async () => {
     await srv.close();
   }
 });
+
 test("POST /api/feedback validates name-only suggestions and neutralizes formula injection", async () => {
   resetRateLimits();
   let capturedBody = null;
@@ -154,6 +180,7 @@ test("POST /api/feedback validates name-only suggestions and neutralizes formula
         "X-SKS-Requested-With": "SakshamWeb"
       },
       body: JSON.stringify({
+        submissionId: "123e4567-e89b-12d3-a456-426614174000",
         studentName: "Kabir Joshi",
         suggestion: "=HYPERLINK(\"http://evil.example\") Add Sem VI please",
         email: "",
@@ -165,6 +192,8 @@ test("POST /api/feedback validates name-only suggestions and neutralizes formula
     assert.equal(res.status, 200);
     assert.equal(body.ok, true);
     assert.equal(body.data.type, "Suggestion");
+    assert.equal(capturedBody.action, "feedback");
+    assert.equal(capturedBody.submissionId, "123e4567-e89b-12d3-a456-426614174000");
     assert.equal(capturedBody.studentName, "Kabir Joshi");
     assert.equal(capturedBody.email, "");
     assert.equal(capturedBody.suggestion.startsWith("'="), true);
