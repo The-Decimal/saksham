@@ -8,12 +8,12 @@
 
 ## 2. Directory Layout
 - `index.html` — Streamlined student portal with Name Entry, Marks Workspace, 5-column Verified SGPI Scorecard, Print/PDF watermark, Cumulative CGPA drawer, and Optional Feedback slot.
-- `styles/sks-main.css` — Mobile-first responsive stylesheet with `[hidden]` override and dedicated `@media print` PDF watermark and seal rules.
+- `styles/sks-main.css` — iOS-inspired frosted glassmorphism stylesheet (`backdrop-filter: blur(...) saturate(185%)`) with `[hidden]` override and dedicated `@media print` PDF watermark and seal rules.
 - `vercel.json` — Edge security headers (HSTS, CSP, `X-Frame-Options: DENY`, `nosniff`, `Permissions-Policy`, `Cross-Origin-*`) and cache rules.
 - `api/curriculum.js` — `GET /api/curriculum` returning the canonical Semester V course list, credit weights, and grade slabs.
 - `api/calculate.js` — `POST /api/calculate` validating student marks, computing SGPI, generating a UUID `submissionId`, and asynchronously logging the full calculation record to Google Sheets.
 - `api/feedback.js` — `POST /api/feedback` validating name-only suggestions and optional update emails, neutralizing formula injection, and linking to the student's `submissionId` row in Google Sheets.
-- `src/config/sks-curriculum.js` — Immutable source of truth for Semester V course codes, credit weights (24 total), exam schemes (825 total marks), and University of Mumbai grade slabs.
+- `src/config/sks-curriculum.js` — Immutable source of truth for Semester V course codes, credit weights (24 total), exam schemes (`IA` out of 40 + `End Sem Exam` out of 60 for theory; `Term Work` / `Oral & Practical` for labs; 825 total marks), and University of Mumbai grade slabs.
 - `src/config/sks-analytics.js` — Umami analytics configuration (`enabled`, `scriptUrl`, `websiteId`).
 - `src/core/sks-validator.js` — Shared input sanitization, spreadsheet formula-injection guard, UUID check, and numeric bounds validator.
 - `src/core/sks-engine.js` — Deterministic SGPI/CGPA calculation engine.
